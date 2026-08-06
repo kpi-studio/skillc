@@ -9,20 +9,26 @@ import (
 )
 
 func newCheckCmd() *cobra.Command {
-	var paramsPath string
+	var paramsPath, templatesDir string
 	var strict, asJSON bool
 
 	cmd := &cobra.Command{
-		Use:   "check <template-dir>",
+		Use:   "check <template>",
 		Short: "Validate a skill template and its project values without generating anything",
 		Long: "Check reports every problem it finds in one pass: values of the wrong type,\n" +
 			"required params nothing supplies, placeholders no param backs, params nothing\n" +
 			"uses, and placeholders left over in an already-generated skill.\n\n" +
+			"<template> is a bare name looked up under --templates, or a path if it\n" +
+			"contains a separator — which is how you check a generated skill:\n" +
+			"`skillc check .claude/skills/hello`.\n\n" +
 			"Exit codes: 0 clean, 1 errors, 2 warnings under --strict.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name := filepath.Base(filepath.Clean(args[0]))
-			skillPath := filepath.Join(args[0], skillFile)
+			dir, name, err := resolveTemplate(args[0], templatesDir)
+			if err != nil {
+				return err
+			}
+			skillPath := filepath.Join(dir, skillFile)
 
 			doc, err := skill.ParseFile(skillPath)
 			if err != nil {
@@ -58,6 +64,8 @@ func newCheckCmd() *cobra.Command {
 		},
 	}
 
+	cmd.Flags().StringVar(&templatesDir, "templates", defaultTemplatesDir(),
+		"directory a bare template name is looked up in (defaults to ~/.claude/skill-templates)")
 	cmd.Flags().StringVar(&paramsPath, "params", defaultParamsPath, "project values file")
 	cmd.Flags().BoolVar(&strict, "strict", false, "exit 2 when there are warnings")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "emit JSON instead of human-readable text")
