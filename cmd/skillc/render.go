@@ -14,27 +14,29 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// skillFile is the one file skillc reads from a template directory and the one
-// it writes into the output directory.
-const skillFile = "SKILL.md"
-
 var (
 	defaultParamsPath = filepath.Join(".claude", "skill-params.yaml")
 	defaultOutDir     = filepath.Join(".claude", "skills")
 )
 
 func newRenderCmd() *cobra.Command {
-	var paramsPath, outDir string
+	var paramsPath, outDir, templatesDir string
 
 	cmd := &cobra.Command{
-		Use:   "render <template-dir>",
+		Use:   "render <template>",
 		Short: "Instantiate a skill template into a resolved SKILL.md",
-		Long: "Render reads <template-dir>/SKILL.md, resolves its declared params from the\n" +
-			"project values file (falling back to the defaults in the frontmatter), and\n" +
-			"writes the result to <out>/<template-name>/SKILL.md.",
+		Long: "Render resolves a template's declared params from the project values file\n" +
+			"(falling back to the defaults in its frontmatter) and writes the result to\n" +
+			"<out>/<template-name>/SKILL.md.\n\n" +
+			"<template> is a bare name looked up under --templates, or a path if it\n" +
+			"contains a separator: `skillc render hello` or `skillc render ./drafts/hello`.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			out, err := renderTemplate(args[0], paramsPath, outDir, cmd.Flags().Changed("params"))
+			dir, name, err := resolveTemplate(args[0], templatesDir)
+			if err != nil {
+				return err
+			}
+			out, err := renderTemplate(dir, name, paramsPath, outDir, cmd.Flags().Changed("params"))
 			if err != nil {
 				return err
 			}
@@ -43,18 +45,15 @@ func newRenderCmd() *cobra.Command {
 		},
 	}
 
+	cmd.Flags().StringVar(&templatesDir, "templates", defaultTemplatesDir(),
+		"directory a bare template name is looked up in (defaults to ~/.claude/skill-templates)")
 	cmd.Flags().StringVar(&paramsPath, "params", defaultParamsPath, "project values file")
 	cmd.Flags().StringVar(&outDir, "out", defaultOutDir, "directory to write the rendered skill into")
 	return cmd
 }
 
 // renderTemplate does the whole render, returning the path it wrote.
-func renderTemplate(templateDir, paramsPath, outDir string, paramsExplicit bool) (string, error) {
-	name := filepath.Base(filepath.Clean(templateDir))
-	if name == "." || name == string(filepath.Separator) {
-		return "", fmt.Errorf("cannot derive a skill name from template directory %q", templateDir)
-	}
-
+func renderTemplate(templateDir, name, paramsPath, outDir string, paramsExplicit bool) (string, error) {
 	doc, err := skill.ParseFile(filepath.Join(templateDir, skillFile))
 	if err != nil {
 		return "", err

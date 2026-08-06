@@ -81,6 +81,27 @@ func Placeholders(src []byte) []Placeholder {
 	return found
 }
 
+// headerPattern reads back what headerFormat wrote.
+var headerPattern = regexp.MustCompile(`^` + regexp.QuoteMeta(HeaderPrefix) + `(\S+)@([0-9a-f]+) `)
+
+// Provenance is what a generated file records about where it came from.
+type Provenance struct {
+	// Template is the name of the template that produced the file.
+	Template string `json:"template"`
+	// Hash is the abbreviated digest the template had at generation time.
+	Hash string `json:"hash"`
+}
+
+// ParseHeader reads the provenance header from the body of a generated skill.
+// It reports false for a hand-written skill, which has no header at all.
+func ParseHeader(body []byte) (Provenance, bool) {
+	match := headerPattern.FindSubmatch(bytes.TrimLeft(body, "\r\n"))
+	if match == nil {
+		return Provenance{}, false
+	}
+	return Provenance{Template: string(match[1]), Hash: string(match[2])}, true
+}
+
 // Header returns the provenance line for a template of the given name and
 // content.
 func Header(name string, templateSource []byte) string {
