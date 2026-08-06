@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/kpi-studio/skillc/internal/config"
@@ -10,7 +11,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var defaultTemplatesDir = filepath.Join(".claude", "skill-templates")
+// defaultTemplatesDir is where skill templates live: under the user's home, not
+// in the project. A template is written once and shared by every project on the
+// machine — only the instances and the values that produced them are per
+// project. It falls back to a project-relative path on the rare system with no
+// resolvable home directory.
+func defaultTemplatesDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return filepath.Join(".claude", "skill-templates")
+	}
+	return filepath.Join(home, ".claude", "skill-templates")
+}
 
 func newDiffCmd() *cobra.Command {
 	var templatesDir, paramsPath string
@@ -62,7 +74,8 @@ func newDiffCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&templatesDir, "templates", defaultTemplatesDir, "directory holding the skill templates")
+	cmd.Flags().StringVar(&templatesDir, "templates", defaultTemplatesDir(),
+		"directory holding the skill templates (defaults to ~/.claude/skill-templates)")
 	cmd.Flags().StringSliceVar(&instancePatterns, "instances", []string{defaultOutDir},
 		"directories or globs holding the generated skills (repeatable)")
 	cmd.Flags().StringVar(&paramsPath, "params", defaultParamsPath, "project values file")

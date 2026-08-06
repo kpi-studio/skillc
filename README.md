@@ -20,8 +20,12 @@ go install github.com/kpi-studio/skillc/cmd/skillc@latest
 skillc version
 skillc render <template-dir> [--params .claude/skill-params.yaml] [--out .claude/skills/]
 skillc check  <template-dir> [--params .claude/skill-params.yaml] [--strict] [--json]
-skillc diff   [--templates .claude/skill-templates] [--instances .claude/skills] [--show] [--json]
+skillc diff   [--templates ~/.claude/skill-templates] [--instances .claude/skills] [--show] [--json]
 ```
+
+Templates live under your home — `~/.claude/skill-templates/<name>/SKILL.md` —
+because a template is written once and shared by every project on the machine.
+Only the instances and the values that produced them are per project.
 
 `render` reads `<template-dir>/SKILL.md`, resolves its declared parameters from
 the project values file (falling back to the defaults in the frontmatter), and
@@ -46,7 +50,7 @@ params:
 ---
 ```
 
-and the project supplies values, keyed by skill name:
+and each project supplies its own values, keyed by skill name:
 
 ```yaml
 # .claude/skill-params.yaml
