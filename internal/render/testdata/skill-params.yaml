@@ -1,0 +1,7 @@
+linear-dev-loop:
+  project: skillc
+  branch_prefix: "agent/"
+  auto_merge: true
+
+some-other-skill:
+  reviewer: alice
