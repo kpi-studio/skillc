@@ -20,6 +20,7 @@ go install github.com/kpi-studio/skillc/cmd/skillc@latest
 skillc version
 skillc render <template-dir> [--params .claude/skill-params.yaml] [--out .claude/skills/]
 skillc check  <template-dir> [--params .claude/skill-params.yaml] [--strict] [--json]
+skillc diff   [--templates .claude/skill-templates] [--instances .claude/skills] [--show] [--json]
 ```
 
 `render` reads `<template-dir>/SKILL.md`, resolves its declared parameters from
@@ -63,7 +64,20 @@ for a pre-commit hook or a CI job. It exits `0` when clean, `1` on errors, and
 `2` on warnings under `--strict`; `--json` emits the same report for another
 tool to consume.
 
-More commands (`diff`) land as the toolchain grows.
+`diff` is the `terraform plan` of the toolchain: it reads the provenance header
+of every generated skill and reports where each one stands.
+
+| state | meaning |
+|---|---|
+| `up-to-date` | re-rendering would change nothing |
+| `stale` | the template moved on after the instance was generated |
+| `dirty` | the template is unchanged but the generated file was edited by hand |
+| `orphan` | the template it came from no longer exists |
+
+It exits `1` on anything stale or dirty, so it can gate CI. `--show` adds a
+unified diff of what a re-render would change; `--json` emits the same report
+for another tool. Hand-written skills sitting next to generated ones are left
+alone.
 
 ## Development
 

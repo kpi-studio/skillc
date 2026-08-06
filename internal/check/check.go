@@ -4,7 +4,6 @@
 package check
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -198,8 +197,8 @@ func checkParams(report *Report, in Input, referenced map[string]bool) {
 // isGenerated reports whether the document is a skillc output rather than a
 // template, by looking for the provenance header at the top of its body.
 func isGenerated(doc *skill.Doc) bool {
-	body := bytes.TrimLeft(doc.Body(), "\r\n")
-	return bytes.HasPrefix(body, []byte(render.HeaderPrefix))
+	_, ok := render.ParseHeader(doc.Body())
+	return ok
 }
 
 func declaredSuffix(params skill.Params) string {
