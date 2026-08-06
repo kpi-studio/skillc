@@ -191,12 +191,18 @@ func parseParam(name string, node *yaml.Node, lineOffset int) (Param, error) {
 	}
 	value, err := decodeDefault(param.Type, defaultNode)
 	if err != nil {
-		return Param{}, parseErrorf(defaultNode.Line+lineOffset, "parameter %q: %v", name, err)
+		return Param{}, parseErrorf(defaultNode.Line+lineOffset, "parameter %q: default %v", name, err)
 	}
 	param.Default = value
 	param.Required = false
 	return param, nil
 }
+
+// Coerce converts a YAML node to the Go value implied by t — string, bool, int
+// or []string — refusing anything YAML would otherwise silently convert. It is
+// the same check applied to frontmatter defaults, exported so that project
+// values files are validated identically.
+func Coerce(t Type, node *yaml.Node) (any, error) { return decodeDefault(t, node) }
 
 // decodeDefault converts a default node to the Go value implied by t, refusing
 // anything YAML would otherwise coerce (a bare `yes` is not a string).
@@ -204,35 +210,35 @@ func decodeDefault(t Type, node *yaml.Node) (any, error) {
 	switch t {
 	case TypeString:
 		if node.Kind != yaml.ScalarNode || node.Tag != "!!str" {
-			return nil, fmt.Errorf("default must be a string, got %s", describe(node))
+			return nil, fmt.Errorf("must be a string, got %s", describe(node))
 		}
 		return node.Value, nil
 	case TypeBool:
 		if node.Kind != yaml.ScalarNode || node.Tag != "!!bool" {
-			return nil, fmt.Errorf("default must be a bool, got %s", describe(node))
+			return nil, fmt.Errorf("must be a bool, got %s", describe(node))
 		}
 		var v bool
 		if err := node.Decode(&v); err != nil {
-			return nil, fmt.Errorf("default must be a bool, got %q", node.Value)
+			return nil, fmt.Errorf("must be a bool, got %q", node.Value)
 		}
 		return v, nil
 	case TypeInt:
 		if node.Kind != yaml.ScalarNode || node.Tag != "!!int" {
-			return nil, fmt.Errorf("default must be an int, got %s", describe(node))
+			return nil, fmt.Errorf("must be an int, got %s", describe(node))
 		}
 		var v int
 		if err := node.Decode(&v); err != nil {
-			return nil, fmt.Errorf("default must be an int, got %q", node.Value)
+			return nil, fmt.Errorf("must be an int, got %q", node.Value)
 		}
 		return v, nil
 	case TypeList:
 		if node.Kind != yaml.SequenceNode {
-			return nil, fmt.Errorf("default must be a list, got %s", describe(node))
+			return nil, fmt.Errorf("must be a list, got %s", describe(node))
 		}
 		items := make([]string, 0, len(node.Content))
 		for _, item := range node.Content {
 			if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
-				return nil, fmt.Errorf("default must be a list of strings, got %s in the list", describe(item))
+				return nil, fmt.Errorf("must be a list of strings, got %s in the list", describe(item))
 			}
 			items = append(items, item.Value)
 		}

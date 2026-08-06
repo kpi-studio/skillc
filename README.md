@@ -18,9 +18,46 @@ go install github.com/kpi-studio/skillc/cmd/skillc@latest
 
 ```sh
 skillc version
+skillc render <template-dir> [--params .claude/skill-params.yaml] [--out .claude/skills/]
 ```
 
-More commands (`render`, `check`, `diff`) land as the toolchain grows.
+`render` reads `<template-dir>/SKILL.md`, resolves its declared parameters from
+the project values file (falling back to the defaults in the frontmatter), and
+writes `<out>/<template-name>/SKILL.md`.
+
+A template declares its parameters in the frontmatter, alongside the fields
+Claude Code already understands:
+
+```yaml
+---
+name: linear-dev-loop
+description: Ship the next ready ticket from {{project}}.
+params:
+  project:
+    type: string          # no default: required at render time
+  branch_prefix:
+    type: string
+    default: "feat/"
+  required_checks:
+    type: list
+    default: [lint, test, build]
+---
+```
+
+and the project supplies values, keyed by skill name:
+
+```yaml
+# .claude/skill-params.yaml
+linear-dev-loop:
+  project: skillc
+  branch_prefix: "agent/"
+```
+
+Substitution is `{{param}}` and nothing else — no conditionals, no loops, no
+pipelines. A template that branches is two templates. Claude Code's own `$0`
+and `$ARGUMENTS` pass through untouched.
+
+More commands (`check`, `diff`) land as the toolchain grows.
 
 ## Development
 
