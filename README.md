@@ -19,6 +19,7 @@ go install github.com/kpi-studio/skillc/cmd/skillc@latest
 ```sh
 skillc version
 skillc render <template-dir> [--params .claude/skill-params.yaml] [--out .claude/skills/]
+skillc check  <template-dir> [--params .claude/skill-params.yaml] [--strict] [--json]
 ```
 
 `render` reads `<template-dir>/SKILL.md`, resolves its declared parameters from
@@ -57,7 +58,12 @@ Substitution is `{{param}}` and nothing else — no conditionals, no loops, no
 pipelines. A template that branches is two templates. Claude Code's own `$0`
 and `$ARGUMENTS` pass through untouched.
 
-More commands (`check`, `diff`) land as the toolchain grows.
+`check` validates a template and its values without generating anything — built
+for a pre-commit hook or a CI job. It exits `0` when clean, `1` on errors, and
+`2` on warnings under `--strict`; `--json` emits the same report for another
+tool to consume.
+
+More commands (`diff`) land as the toolchain grows.
 
 ## Development
 
